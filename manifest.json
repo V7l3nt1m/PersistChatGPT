@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "Persist CHATGPT",
+  "description": "Desbloqueia o botão de envio automaticamente",
+  "version": "1.0.0",
+  "permissions": ["activeTab", "storage"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icon.png",
+      "48": "icon.png",
+      "128": "icon.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://chat.openai.com/*", "https://chatgpt.com/*"],
+      "js": ["content.js"]
+    }
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "persist-chatgpt@example.com"
+    }
+  }
+}

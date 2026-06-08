@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Persist CHATGPT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --green: #00ff9d;
+      --green-dim: #00ff9d44;
+      --green-glow: #00ff9d22;
+      --red: #ff4d6d;
+      --bg: #0a0a0a;
+      --bg2: #111;
+      --bg3: #1a1a1a;
+      --border: #2a2a2a;
+      --text: #e0e0e0;
+      --muted: #666;
+    }
+
+    body {
+      width: 320px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Space Mono', monospace;
+      overflow: hidden;
+    }
+
+    /* ── Header ─────────────────────────────────────── */
+    .header {
+      position: relative;
+      padding: 20px 20px 16px;
+      border-bottom: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .header::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at 50% -20%, #00ff9d0f 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 4px;
+    }
+
+    .logo {
+      width: 32px;
+      height: 32px;
+      background: linear-gradient(135deg, #00ff9d22, #00ff9d44);
+      border: 1px solid #00ff9d55;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .title-wrap h1 {
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .title-wrap p {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    .version-badge {
+      margin-left: auto;
+      font-size: 9px;
+      color: var(--green);
+      border: 1px solid var(--green-dim);
+      padding: 2px 7px;
+      border-radius: 99px;
+      letter-spacing: 0.1em;
+    }
+
+    /* ── Target ID ───────────────────────────────────── */
+    .target-bar {
+      margin: 0 20px;
+      padding: 10px 14px;
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 14px;
+      margin-bottom: 0;
+    }
+
+    .target-label {
+      font-size: 9px;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+
+    .target-id {
+      font-size: 10px;
+      color: var(--green);
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .target-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+      flex-shrink: 0;
+      animation: pulse 2s ease infinite;
+    }
+
+    /* ── Main card ───────────────────────────────────── */
+    .card {
+      margin: 14px 20px;
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    /* ── Toggle row ──────────────────────────────────── */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      padding: 18px 18px;
+      gap: 14px;
+      cursor: pointer;
+      transition: background 0.2s;
+      user-select: none;
+    }
+
+    .toggle-row:hover {
+      background: #ffffff05;
+    }
+
+    .toggle-info {
+      flex: 1;
+    }
+
+    .toggle-info .label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #fff;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .toggle-info .sublabel {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 3px;
+      line-height: 1.4;
+    }
+
+    /* The actual toggle switch */
+    .switch {
+      position: relative;
+      width: 52px;
+      height: 28px;
+      flex-shrink: 0;
+    }
+
+    .switch input { display: none; }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: #222;
+      border: 1px solid #333;
+      border-radius: 99px;
+      cursor: pointer;
+      transition: background 0.3s, border-color 0.3s, box-shadow 0.3s;
+    }
+
+    .slider::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 20px;
+      height: 20px;
+      background: #555;
+      border-radius: 50%;
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.3s;
+    }
+
+    input:checked + .slider {
+      background: #00ff9d18;
+      border-color: #00ff9d66;
+      box-shadow: 0 0 12px #00ff9d33;
+    }
+
+    input:checked + .slider::after {
+      transform: translateX(24px);
+      background: var(--green);
+      box-shadow: 0 0 8px #00ff9d88;
+    }
+
+    /* ── Divider ─────────────────────────────────────── */
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 0 18px;
+    }
+
+    /* ── Stats grid ──────────────────────────────────── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1px;
+      background: var(--border);
+    }
+
+    .stat {
+      background: var(--bg2);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .stat-label {
+      font-size: 9px;
+      color: var(--muted);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .stat-value {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--green);
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      transition: color 0.3s;
+    }
+
+    .stat-value.inactive {
+      color: var(--muted);
+    }
+
+    .stat-sub {
+      font-size: 9px;
+      color: var(--muted);
+    }
+
+    /* ── Log ─────────────────────────────────────────── */
+    .log-section {
+      padding: 14px 18px;
+      border-top: 1px solid var(--border);
+    }
+
+    .log-header {
+      font-size: 9px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .log-header::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 90px;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #333 transparent;
+    }
+
+    .log-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 10px;
+      color: #888;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .log-item .log-time {
+      color: var(--green);
+      font-size: 9px;
+      flex-shrink: 0;
+    }
+
+    .log-item .log-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--green);
+      flex-shrink: 0;
+      opacity: 0.7;
+    }
+
+    .log-empty {
+      font-size: 10px;
+      color: var(--muted);
+      font-style: italic;
+      text-align: center;
+      padding: 8px 0;
+    }
+
+    /* ── Status bar ──────────────────────────────────── */
+    .status-bar {
+      padding: 10px 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      transition: background 0.3s;
+    }
+
+    .status-dot.on {
+      background: var(--green);
+      box-shadow: 0 0 6px var(--green);
+      animation: pulse 2s ease infinite;
+    }
+
+    .status-dot.off {
+      background: var(--muted);
+    }
+
+    .status-text {
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      transition: color 0.3s;
+    }
+
+    .status-text.on { color: var(--green); }
+    .status-text.off { color: var(--muted); }
+
+    .status-right {
+      margin-left: auto;
+      font-size: 9px;
+      color: var(--muted);
+    }
+
+    /* ── Animations ──────────────────────────────────── */
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.4; }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-4px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Flash on count change */
+    @keyframes countFlash {
+      0%   { color: #fff; transform: scale(1.2); }
+      100% { color: var(--green); transform: scale(1); }
+    }
+
+    .flash {
+      animation: countFlash 0.4s ease forwards;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-top">
+      <div class="logo">🔓</div>
+      <div class="title-wrap">
+        <h1>Button Unlocker</h1>
+        <p>DOM mutation monitor</p>
+      </div>
+      <div class="version-badge">v1.0</div>
+    </div>
+  </div>
+
+  <!-- Target bar -->
+  <div class="target-bar">
+    <div class="target-label">TARGET</div>
+    <div class="target-id">#composer-submit-button</div>
+    <div class="target-dot" id="targetDot"></div>
+  </div>
+
+  <!-- Main card -->
+  <div class="card">
+
+    <!-- Toggle -->
+    <label class="toggle-row" for="mainToggle">
+      <div class="toggle-info">
+        <div class="label" id="toggleLabel">Monitoramento ativo</div>
+        <div class="sublabel" id="toggleSub">Observando mutações no DOM</div>
+      </div>
+      <div class="switch">
+        <input type="checkbox" id="mainToggle" checked />
+        <div class="slider"></div>
+      </div>
+    </label>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+      <div class="stat">
+        <div class="stat-label">Desbloqueios</div>
+        <div class="stat-value" id="countVal">0</div>
+        <div class="stat-sub">total nesta aba</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Status</div>
+        <div class="stat-value" id="statusVal">ON</div>
+        <div class="stat-sub" id="statusSub">monitorando</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Log section -->
+  <div class="log-section">
+    <div class="log-header">Últimos eventos</div>
+    <div class="log-list" id="logList">
+      <div class="log-empty" id="logEmpty">Nenhum evento ainda...</div>
+    </div>
+  </div>
+
+  <!-- Status bar -->
+  <div class="status-bar">
+    <div class="status-dot on" id="statusDot"></div>
+    <div class="status-text on" id="statusBarText">ATIVO — aguardando botão</div>
+    <div class="status-right" id="statusBarRight">observer + interval</div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
